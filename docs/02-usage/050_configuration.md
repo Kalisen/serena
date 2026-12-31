@@ -1511,8 +1511,9 @@ prompts:
 
 It is advisable to use the default prompt as a starting point and modify it to suit your needs.
 
-### Usage Reporting
+### Usage Log
 
-On startup, Serena reports anonymous usage data to help us understand Serena usage, as explained in our [privacy policy](privacy).
+On startup, Serena appends a usage record to the local file `~/.serena/logs/usage.jsonl`, as explained in the [privacy policy](privacy).
+Nothing is sent to an external server.
 
-If you want to opt out of usage data reporting, set the environment variable `SERENA_USAGE_REPORTING` to `false`.
+To disable this log, set the environment variable `SERENA_USAGE_REPORTING` to `false`.

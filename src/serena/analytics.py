@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 import threading
 from abc import ABC, abstractmethod
 from collections import defaultdict
@@ -121,6 +123,43 @@ class RegisteredTokenCountEstimator(Enum):
             estimator_instance = self._create_estimator()
             _registered_token_estimator_instances_cache[self] = estimator_instance
         return estimator_instance
+
+
+@dataclass(frozen=True)
+class SessionUsageRecord:
+    """
+    The configuration with which a Serena session was started.
+    """
+
+    started_at: str
+    """ISO 8601 timestamp (UTC)"""
+    version: str
+    os: str
+    backend: str
+    context: str
+    agent_interface: str
+    dashboard: bool
+
+
+class SessionUsageLog:
+    """
+    A log of session starts in a local file, which contains one JSON object per line.
+    """
+
+    def __init__(self, path: str) -> None:
+        """
+        :param path: the path of the log file, which is created on demand
+        """
+        self._path = path
+
+    def append(self, record: SessionUsageRecord) -> None:
+        """
+        :param record: the record to add to the end of the log
+        :raises OSError: if the file cannot be written
+        """
+        os.makedirs(os.path.dirname(self._path), exist_ok=True)
+        with open(self._path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(asdict(record)) + "\n")
 
 
 class ToolUsageStats:

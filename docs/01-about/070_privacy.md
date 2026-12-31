@@ -3,9 +3,10 @@
 
 Serena respects your privacy and is committed to protecting your personal information. 
 
-When using Serena, no personal data or data about the project being worked on is sent to any external servers.
-We collect only the following anonymous usage data whenever Serena is started:
+Serena does not report usage data to any external server.
+On each start, it appends the following data to a local file, `logs/usage.jsonl`, in the Serena data directory (`~/.serena` by default):
 
+ * the start time,
  * the version of Serena being used,
  * the operating system being used,
  * the Serena agent interface being used,
@@ -13,6 +14,4 @@ We collect only the following anonymous usage data whenever Serena is started:
  * the enabled status of the Serena Dashboard,
  * the enabled [Serena agent context](contexts)
 
-This data is collected strictly to help us understand Serena usage.
-
-If you want to opt out of usage data reporting, set the environment variable `SERENA_USAGE_REPORTING` to `false`.
+To disable this log, set the environment variable `SERENA_USAGE_REPORTING` to `false`.

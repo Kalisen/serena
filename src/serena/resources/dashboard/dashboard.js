@@ -52,215 +52,6 @@ function updateThemeAwareImage($img, theme=null) {
     }
 }
 
-/**
- * Manages banner loading, display, and navigation.
- *
- * When automaticRotationEnabled is true, banners rotate on a timer and arrow
- * buttons are hidden.  When false (the current default), a random initial
- * banner is shown and the user navigates manually via arrow buttons.
- */
-class BannerRotation {
-    constructor() {
-        this.automaticRotationEnabled = false;
-
-        this.platinumIndex = 0;
-        this.goldIndex = 0;
-        this.platinumTimer = null;
-        this.goldTimer = null;
-        this.platinumInterval = 15000;
-        this.goldInterval = 15000;
-        this.isTestEnv = false;
-
-        this.init();
-    }
-
-    init() {
-        let self = this;
-        this.loadBanners(function() {
-            self.randomizeInitialBanner('platinum');
-            self.randomizeInitialBanner('gold');
-
-            if (self.automaticRotationEnabled) {
-                self.startPlatinumRotation();
-                self.startGoldRotation();
-                // Hide arrows entirely when rotation is automatic
-                $('.banner-arrow').hide();
-            } else {
-                self.hideArrowsIfSingle();
-                self.bindArrowButtons();
-            }
-        });
-    }
-
-    loadBanners(onSuccess) {
-        const baseUrl = this.isTestEnv ? 'http://localhost:8090/oraios-software/serena-banners' : 'https://oraios-software.de/serena-banners';
-        $.ajax({
-            url: baseUrl + '/manifest.php',
-            type: 'GET',
-            success: async function (response) {
-                console.log('Banners loaded:', response);
-
-                async function fillBanners($container, banners, className) {
-                    // load fragments before inserting slides in manifest order
-                    const slides = await Promise.all(banners.map(async function (banner, index) {
-                        let $content;
-                        if (banner.html) {
-                            if (className !== 'gold-banner') {
-                                console.error('HTML banners are only supported for gold banners:', banner.html);
-                                return null;
-                            }
-                            try {
-                                const html = await $.ajax({url: banner.html, dataType: 'html'});
-                                $content = $('<div class="banner-html"></div>').html(html);
-                            } catch (error) {
-                                console.error('Error loading HTML banner:', banner.html, error);
-                                return null;
-                            }
-                        } else {
-                            $content = $('<img class="banner-image">').attr({src: banner.image, alt: banner.alt});
-                            if (banner.image_dark) {
-                                $content.addClass('theme-aware-img');
-                                $content.attr('data-src-dark', banner.image_dark);
-                                $content.attr('data-src-light', banner.image);
-                                updateThemeAwareImage($content);
-                            }
-                        }
-
-                        // wrap either content type in the manifest's destination link
-                        const $anchor = $('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', banner.link);
-                        $anchor.append($content);
-                        const $banner = $('<div></div>').addClass(className + '-slide').attr('data-banner', index + 1);
-                        $banner.append($anchor);
-                        if (banner.border) {
-                            $content.addClass('banner-border');
-                        }
-                        return $banner;
-                    }));
-                    slides.forEach(function ($banner) {
-                        if ($banner) $container.append($banner);
-                    });
-                }
-
-                await Promise.all([
-                    fillBanners($('#gold-banners'), response.gold, 'gold-banner'),
-                    fillBanners($('#platinum-banners'), response.platinum, 'platinum-banner')
-                ]);
-                onSuccess();
-            },
-            error: function (xhr, status, error) {
-                console.error('Error loading banners:', error);
-            }
-        });
-    }
-
-    startPlatinumRotation() {
-        const self = this;
-        this.platinumTimer = setInterval(() => {
-            self.rotatePlatinum('next');
-        }, this.platinumInterval);
-    }
-
-    randomizeInitialBanner(type) {
-        const slideClass = type === 'platinum' ? '.platinum-banner-slide' : '.gold-banner-slide';
-        const $slides = $(slideClass);
-        const total = $slides.length;
-
-        if (total === 0) return;
-
-        const randomIndex = Math.floor(Math.random() * total);
-        if (type === 'platinum') {
-            this.platinumIndex = randomIndex;
-        } else {
-            this.goldIndex = randomIndex;
-        }
-        $slides.removeClass('active');
-        $slides.eq(randomIndex).addClass('active');
-    }
-
-    startGoldRotation() {
-        const self = this;
-        this.goldTimer = setInterval(() => {
-            self.rotateGold('next');
-        }, this.goldInterval);
-    }
-
-    hideArrowsIfSingle() {
-        if ($('.platinum-banner-slide').length <= 1) {
-            $('#platinum-banners .banner-arrow').hide();
-        }
-        if ($('.gold-banner-slide').length <= 1) {
-            $('#gold-banners .banner-arrow').hide();
-        }
-    }
-
-    bindArrowButtons() {
-        let self = this;
-        $('.banner-arrow').on('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const target = $(this).data('target');
-            const direction = $(this).hasClass('banner-arrow-right') ? 'next' : 'prev';
-            if (target === 'platinum') {
-                self.rotatePlatinum(direction);
-            } else {
-                self.rotateGold(direction);
-            }
-        });
-    }
-
-    rotatePlatinum(direction) {
-        const $slides = $('.platinum-banner-slide');
-        const total = $slides.length;
-
-        if (total === 0) return;
-
-        // Remove active class from current slide
-        $slides.eq(this.platinumIndex).removeClass('active');
-
-        // Calculate next index
-        if (direction === 'next') {
-            this.platinumIndex = (this.platinumIndex + 1) % total;
-        } else {
-            this.platinumIndex = (this.platinumIndex - 1 + total) % total;
-        }
-
-        // Add active class to new slide
-        $slides.eq(this.platinumIndex).addClass('active');
-
-        // Reset timer when in automatic rotation mode
-        if (this.automaticRotationEnabled) {
-            clearInterval(this.platinumTimer);
-            this.startPlatinumRotation();
-        }
-    }
-
-    rotateGold(direction) {
-        const $groups = $('.gold-banner-slide');
-        const total = $groups.length;
-
-        if (total === 0) return;
-
-        // Remove active class from current group
-        $groups.eq(this.goldIndex).removeClass('active');
-
-        // Calculate next index
-        if (direction === 'next') {
-            this.goldIndex = (this.goldIndex + 1) % total;
-        } else {
-            this.goldIndex = (this.goldIndex - 1 + total) % total;
-        }
-
-        // Add active class to new group
-        $groups.eq(this.goldIndex).addClass('active');
-
-        // Reset timer when in automatic rotation mode
-        if (this.automaticRotationEnabled) {
-            clearInterval(this.goldTimer);
-            this.startGoldRotation();
-        }
-    }
-}
-
 // A formatted tooltip kept within the viewport and available to keyboard users.
 class DashboardTooltip {
     #anchor;
@@ -414,8 +205,6 @@ class Dashboard {
         this.$editSerenaConfigSaveBtn = $('#edit-serena-config-save-btn');
         this.$editSerenaConfigCancelBtn = $('#edit-serena-config-cancel-btn');
         this.$modalCloseEditSerenaConfig = $('.modal-close-edit-serena-config');
-        this.$newsSection = $('#news-section');
-        this.$newsDisplay = $('#news-display');
 
         // Chart references
         this.countChart = null;
@@ -544,9 +333,6 @@ class Dashboard {
         // Initialize theme
         this.initializeTheme();
 
-        // Initialize banner rotation
-        this.bannerRotation = new BannerRotation();
-
         // Add ESC key handler for closing modals
         $(document).keydown(function (e) {
             if (e.key === 'Escape' || e.keyCode === 27) {
@@ -566,7 +352,6 @@ class Dashboard {
 
         // Initialize the application
         this.loadToolNames().then(function () {
-            self.loadNews();
             // start on overview page
             self.navigateToPage("overview");
         });
@@ -598,7 +383,6 @@ class Dashboard {
 
         // Start appropriate polling for the page
         if (page === 'overview') {
-            this.loadNews();
             this.startConfigPolling();
             this.startExecutionsPolling();
         } else if (page === 'logs') {
@@ -726,10 +510,6 @@ class Dashboard {
             let html = '<div class="config-grid">';
 
             html += '<div class="config-label">Version:</div><div class="config-value">' + config.serena_version;
-            if (config.newer_serena_version) {
-                html += ' <a class="newer-version-badge" href="https://github.com/oraios/serena/releases" target="_blank" rel="noopener">'
-                    + 'newer version available: ' + config.newer_serena_version + '</a>';
-            }
             html += '</div>';
 
             // Project info
@@ -2357,101 +2137,6 @@ class Dashboard {
                 console.error('Error creating memory:', error);
                 alert('Error creating memory: ' + (xhr.responseJSON ? xhr.responseJSON.message : error));
                 self.$createMemoryCreateBtn.prop('disabled', false).text('Create');
-            }
-        });
-    }
-
-    // ===== News Methods =====
-
-    loadNews() {
-        let self = this;
-        console.log('Loading news...');
-        $.ajax({
-            url: '/fetch_unread_news',
-            type: 'GET',
-            success: function(response) {
-                console.log('Unread news response:', response);
-                if (response.status === 'success' && response.news && Object.keys(response.news).length > 0) {
-                    const newsIds = Object.keys(response.news);
-                    self.displayNews(newsIds, response.news);
-                } else {
-                    console.log('No unread news, hiding section');
-                    self.$newsSection.hide();
-                }
-            },
-            error: function(xhr, status, error) {
-                console.error('Error loading news:', error);
-                self.$newsSection.hide();
-            }
-        });
-    }
-
-    /**
-     * Display news items given unread IDs and the full news data mapping.
-     * @param {number[]} newsIds - array of unread news IDs
-     * @param {Object} newsData - mapping of news ID strings to HTML content
-     */
-    displayNews(newsIds, newsData) {
-        let self = this;
-        console.log('displayNews called with:', newsIds);
-        // Sort newest first (descending order)
-        newsIds.sort((a, b) => b - a);
-
-        if (newsIds.length === 0) {
-            console.log('No news items to display.');
-            self.$newsSection.hide();
-            return;
-        }
-        self.$newsSection.show();
-        self.$newsDisplay.empty();
-        console.log('Displaying ' + newsIds.length + ' news items.');
-
-        newsIds.forEach(function(newsId) {
-            const html = newsData[String(newsId)];
-            if (!html) {
-                console.warn('No news content found for ID ' + newsId);
-                return;
-            }
-            // Wrap the HTML in a container with a button
-            let $newsContainer = $('<div class="news-container">').attr('data-news-id', newsId);
-            let $newsContent = $(html);
-
-            // Add button for marking as read
-            let $markRead = $('<div class="news-mark-read">');
-            let $button = $('<button class="news-mark-read-btn">').attr('data-news-id', newsId).text('Mark as read');
-
-            $markRead.append($button);
-            $newsContent.append($markRead);
-
-            $newsContainer.append($newsContent);
-            self.$newsDisplay.append($newsContainer);
-
-            // Bind button click event
-            $button.on('click', function() {
-                const btn = $(this);
-                btn.prop('disabled', true).text('Marking...');
-                self.markNewsAsRead(newsId);
-            });
-        });
-    }
-
-    markNewsAsRead(newsId) {
-        let self = this;
-        $.ajax({
-            url: '/mark_news_snippet_as_read',
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({ news_snippet_id: newsId }),
-            success: function(response) {
-                if (response.status === 'success') {
-                    // Reload news to show updated list
-                    self.loadNews();
-                } else {
-                    console.error('Error marking news as read:', response.message);
-                }
-            },
-            error: function(xhr, status, error) {
-                console.error('Error marking news as read:', error);
             }
         });
     }
