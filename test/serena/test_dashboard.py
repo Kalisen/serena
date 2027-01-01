@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -100,3 +101,15 @@ def test_config_overview_reports_project_trust(trusted: bool | None, open_on_lau
     assert response["web_dashboard_open_on_launch"] is open_on_launch
     assert response["active_project"]["is_trusted"] is trusted
     assert response["active_project"]["name"] == ("example" if project is not None else None)
+
+
+def test_dashboard_serves_all_scripts_and_stylesheets_of_its_page() -> None:
+    dashboard = _make_dashboard(project_languages=None)
+    auth = (_CREDENTIALS.username, _CREDENTIALS.password)
+
+    with dashboard._app.test_client() as client:
+        page = client.get("/dashboard/", auth=auth).get_data(as_text=True)
+        assets = re.findall(r'<script[^>]*\ssrc="([^"]+)"', page) + re.findall(r'<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"', page)
+        assert assets
+        for asset in assets:
+            assert client.get(f"/dashboard/{asset}", auth=auth).status_code == 200, asset
