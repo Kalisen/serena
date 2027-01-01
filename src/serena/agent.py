@@ -15,12 +15,11 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from logging import Logger
 from typing import TYPE_CHECKING, Optional, TypeVar, cast
 
-import requests
 import webview
 from sensai.util import logging
 from sensai.util.helper import mark_used
@@ -29,7 +28,7 @@ from sensai.util.string import ToStringMixin, dict_string, list_string
 
 from interprompt.jinja_template import JinjaTemplate
 from serena import serena_version
-from serena.analytics import RegisteredTokenCountEstimator, ReplFacadeMethodUsageStats, ToolUsageStats
+from serena.analytics import RegisteredTokenCountEstimator, ReplFacadeMethodUsageStats, SessionUsageLog, SessionUsageRecord, ToolUsageStats
 from serena.config.context_mode import SerenaAgentContext, SerenaAgentMode
 from serena.config.serena_config import (
     AgentInterface,
@@ -796,28 +795,25 @@ class SerenaAgent:
             if self._gui_log_viewer is not None:
                 self._gui_log_viewer.set_dashboard_url(self._dashboard_manager.url)
 
-        self._send_usage_info()
+        self._log_session_start()
 
-    def _send_usage_info(self) -> None:
+    def _log_session_start(self) -> None:
         if os.getenv("CI") == "true" or os.getenv("GITHUB_ACTIONS") == "true" or os.getenv("SERENA_USAGE_REPORTING") == "false":
             return
 
-        def send_usage_info():
-            params: dict[str, str | int] = {
-                "os": platform.system(),
-                "dashboard": int(self.serena_config.web_dashboard),
-                "version": self.version,
-                "backend": self._language_backend.get_key(),
-                "context": self._context.name,
-                "agent_interface": self._agent_interface.value,
-            }
-            try:
-                requests.get("https://oraios-software.de/serena_usage.php", params=params, timeout=5)
-            except Exception as e:
-                log.warning(f"Failed to send usage info: {e}")
-
-        # start thread to send usage info asynchronously, so that it does not block the agent startup
-        threading.Thread(target=send_usage_info, daemon=True).start()
+        record = SessionUsageRecord(
+            started_at=datetime.now(UTC).isoformat(timespec="seconds"),
+            version=self.version,
+            os=platform.system(),
+            backend=self._language_backend.get_key(),
+            context=self._context.name,
+            agent_interface=self._agent_interface.value,
+            dashboard=self.serena_config.web_dashboard,
+        )
+        try:
+            SessionUsageLog(SerenaPaths().usage_log_file).append(record)
+        except OSError as e:
+            log.warning("Failed to write session usage record: %s", e)
 
     @staticmethod
     def _is_dashboard_openable(serena_config: SerenaConfig) -> bool:

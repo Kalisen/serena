@@ -62,10 +62,8 @@ def test_available_languages_exclude_project_languages():
 
 @pytest.mark.parametrize("open_on_launch", [True, False, None])
 @pytest.mark.parametrize("trusted", [True, False, None])
-def test_config_overview_reports_project_trust(monkeypatch: pytest.MonkeyPatch, trusted: bool | None, open_on_launch: bool | None) -> None:
-    # isolate background network work and provide the configuration used by the overview
-    monkeypatch.setattr(SerenaDashboardAPI, "_fetch_news", lambda self: None)
-    monkeypatch.setattr(SerenaDashboardAPI, "_determine_newer_serena_version", lambda self: None)
+def test_config_overview_reports_project_trust(trusted: bool | None, open_on_launch: bool | None) -> None:
+    # provide the configuration used by the overview
     agent = MagicMock()
     agent.version = "2.0.0"
     agent.get_context.return_value = SerenaAgentContext.load_default()

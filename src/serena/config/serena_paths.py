@@ -59,21 +59,9 @@ class SerenaPaths:
         If a name of a mode matches a name of a mode in SERENAS_OWN_MODES_YAML_DIR,
         the user mode will override the default mode definition.
         """
-        self.news_legacy_last_read_id_file: str = os.path.join(self.serena_user_home_dir, "last_read_news_snippet_id.txt")
+        self.usage_log_file: str = os.path.join(self.serena_user_home_dir, "logs", "usage.jsonl")
         """
-        file containing the ID of the last read news snippet
-        """
-        self.news_read_items_file: str = os.path.join(self.serena_user_home_dir, "news_read.pkl")
-        """
-        file containing the ID of the last read news snippet
-        """
-        self.news_etag_file: str = os.path.join(self.serena_user_home_dir, "news_etag.txt")
-        """
-        file containing the ETag of the last fetched remote news JSON
-        """
-        self.news_file: str = os.path.join(self.serena_user_home_dir, "news.json")
-        """
-        local cache of the remote news JSON file
+        local log of session starts
         """
         self.news_dir: str = os.path.join(REPO_ROOT, "news")
         """
