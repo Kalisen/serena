@@ -30,6 +30,29 @@ Configure your preferred interface via the setting `web_dashboard_interface` in 
 By default, the dashboard can be accessed at `http://localhost:24282/dashboard/index.html`,
 but a higher port may be used if the default port is unavailable/multiple instances are running.
 
+### Login
+
+The dashboard requires a login (HTTP Basic authentication).
+Set the credentials through environment variables of the Serena process:
+
+| Variable | Value |
+|---|---|
+| `SERENA_DASHBOARD_USERNAME` | the username (must not contain `:`) |
+| `SERENA_DASHBOARD_PASSWORD` | the password |
+
+If either is missing or empty, the dashboard does not start and Serena logs a warning.
+
+For example, in the configuration of an MCP client:
+
+```json
+"env": {
+  "SERENA_DASHBOARD_USERNAME": "<username>",
+  "SERENA_DASHBOARD_PASSWORD": "<password>"
+}
+```
+
+The connection is not encrypted. If you access the dashboard from another machine, use an encrypted channel (e.g. an SSH tunnel).
+
 ### Features
 
 The dashboard provides ...

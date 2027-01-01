@@ -14,6 +14,9 @@ services:
       - "127.0.0.1:${SERENA_DASHBOARD_PORT:-24282}:24282"
     environment:
       - SERENA_DOCKER=1
+      # dashboard login, taken from the shell or an .env file
+      - SERENA_DASHBOARD_USERNAME
+      - SERENA_DASHBOARD_PASSWORD
     command:
       - "uv run --directory . serena-mcp-server --transport sse --port 9121 --host 0.0.0.0"
       # Alternatively add further arguments, e.g. a context

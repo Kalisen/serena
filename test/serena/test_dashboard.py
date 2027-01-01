@@ -8,8 +8,11 @@ from serena.analytics import ReplFacadeMethodUsageStats
 from serena.config.context_mode import SerenaAgentContext
 from serena.config.serena_config import AgentInterface
 from serena.dashboard.dashboard_api import SerenaDashboardAPI
+from serena.dashboard.dashboard_auth import DashboardCredentials
 from serena.language_backend import BuiltinLanguageBackend
 from solidlsp.ls_config import LanguageServerId
+
+_CREDENTIALS = DashboardCredentials("user", "pässword")
 
 
 class _DummyMemoryLogHandler:
@@ -40,7 +43,7 @@ def _make_dashboard(project_languages: list[LanguageServerId] | None) -> SerenaD
     if project_languages is not None:
         project = SimpleNamespace(project_config=SimpleNamespace(language_servers=project_languages))
     agent = _DummyAgent(project)
-    return SerenaDashboardAPI(memory_log_handler=_DummyMemoryLogHandler(), tool_names=[], agent=agent, tool_usage_stats=None)
+    return SerenaDashboardAPI(memory_log_handler=_DummyMemoryLogHandler(), tool_names=[], agent=agent, credentials=_CREDENTIALS)
 
 
 def test_available_languages_include_experimental_when_no_active_project():
@@ -89,7 +92,7 @@ def test_config_overview_reports_project_trust(trusted: bool | None, open_on_lau
         project.project_config.encoding = "utf-8"
         project.is_trusted.return_value = trusted
     agent.get_active_project.return_value = project
-    dashboard = SerenaDashboardAPI(memory_log_handler=_DummyMemoryLogHandler(), tool_names=[], agent=agent)
+    dashboard = SerenaDashboardAPI(memory_log_handler=_DummyMemoryLogHandler(), tool_names=[], agent=agent, credentials=_CREDENTIALS)
 
     # expose a boolean for active projects and no trust status without a project
     response = dashboard._compute_config_overview().model_dump()

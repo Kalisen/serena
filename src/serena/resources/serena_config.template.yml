@@ -49,6 +49,8 @@ gui_log_window: False
 # If you want to prevent the Dashboard window from being opened on launch,
 # set `web_dashboard_open_on_launch` to false (see below).
 # Further information: https://oraios.github.io/serena/02-usage/060_dashboard.html
+# The dashboard requires a login and only starts if both of these environment variables are set:
+# SERENA_DASHBOARD_USERNAME and SERENA_DASHBOARD_PASSWORD
 web_dashboard: True
 
 # whether to open the Dashboard window/browser tab when Serena starts (provided that `web_dashboard` is enabled).
