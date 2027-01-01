@@ -43,6 +43,7 @@ from serena.config.serena_config import (
     ToolInclusionDefinition,
 )
 from serena.dashboard.dashboard_api import SerenaDashboardAPI
+from serena.dashboard.dashboard_auth import DashboardCredentials
 from serena.dashboard.dashboard_tray_manager import SerenaDashboardTrayManager
 from serena.dashboard.dashboard_viewer import SerenaDashboardViewer, open_url_in_browser
 from serena.language_backend import BuiltinLanguageBackend, LanguageBackend
@@ -760,13 +761,21 @@ class SerenaAgent:
         self._active_tools: AvailableTools
         self._update_active_tools()
 
-        # create the dashboard backend (if enabled), which will register callback.
+        # create the dashboard backend (if enabled and protected by credentials), which will register callback.
         dashboard_api: SerenaDashboardAPI | None = None
-        if self.serena_config.web_dashboard:
+        dashboard_credentials = DashboardCredentials.from_environment()
+        if self.serena_config.web_dashboard and dashboard_credentials is None:
+            log.warning(
+                "Not starting the web dashboard because it requires a login: set the environment variables %s and %s",
+                DashboardCredentials.USERNAME_ENV_VAR,
+                DashboardCredentials.PASSWORD_ENV_VAR,
+            )
+        elif self.serena_config.web_dashboard and dashboard_credentials is not None:
             dashboard_api = SerenaDashboardAPI(
                 get_memory_log_handler(),
                 tool_names,
                 agent=self,
+                credentials=dashboard_credentials,
                 tool_usage_stats=self._tool_usage_stats,
                 host=self.serena_config.web_dashboard_listen_address,
                 trusted_hosts=self.serena_config.web_dashboard_trusted_hosts,
@@ -808,7 +817,7 @@ class SerenaAgent:
             backend=self._language_backend.get_key(),
             context=self._context.name,
             agent_interface=self._agent_interface.value,
-            dashboard=self.serena_config.web_dashboard,
+            dashboard=self._dashboard_manager is not None,
         )
         try:
             SessionUsageLog(SerenaPaths().usage_log_file).append(record)
@@ -820,9 +829,14 @@ class SerenaAgent:
         """
         :param serena_config: the configuration
         :return: whether the web dashboard is available and opening it is a meaningful operation
-            (i.e. it is enabled and not opened automatically)
+            (i.e. it is enabled, has credentials and is not opened automatically)
         """
-        return serena_config.web_dashboard and not serena_config.is_dashboard_opened_on_launch() and not serena_config.gui_log_window
+        return (
+            serena_config.web_dashboard
+            and DashboardCredentials.from_environment() is not None
+            and not serena_config.is_dashboard_opened_on_launch()
+            and not serena_config.gui_log_window
+        )
 
     @classmethod
     def _create_base_toolset(
@@ -951,7 +965,7 @@ class SerenaAgent:
         return active_project.get_language_server_manager_or_raise()
 
     def get_log_inspection_instructions(self) -> str:
-        if self.serena_config.web_dashboard:
+        if self._dashboard_manager is not None:
             return f"Live logs can be inspected via the dashboard at {self.get_dashboard_url()}"
         else:
             log_path = SerenaPaths().last_returned_log_file_path

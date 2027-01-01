@@ -12,6 +12,7 @@ from sensai.util import logging
 
 from serena.analytics import ToolUsageStats
 from serena.constants import SERENA_DASHBOARD_DIR, SerenaPorts
+from serena.dashboard.dashboard_auth import DashboardBasicAuth, DashboardCredentials
 from serena.task_executor import TaskExecutor
 from serena.tools import ReadMemoryTool
 from serena.util.logging import MemoryLogHandler
@@ -153,6 +154,7 @@ class SerenaDashboardAPI:
         memory_log_handler: MemoryLogHandler,
         tool_names: list[str],
         agent: "SerenaAgent",
+        credentials: DashboardCredentials,
         tool_usage_stats: ToolUsageStats | None = None,
         host: str = "127.0.0.1",
         trusted_hosts: list[str] | None = None,
@@ -164,6 +166,7 @@ class SerenaDashboardAPI:
         self._app = Flask(self.__class__.__name__)
         if trusted_hosts:
             self._app.config["TRUSTED_HOSTS"] = trusted_hosts
+        DashboardBasicAuth(credentials).protect(self._app)
         self._tool_usage_stats = tool_usage_stats
         self._setup_routes()
 

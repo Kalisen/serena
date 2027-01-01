@@ -5,6 +5,8 @@ Status of the `main` branch. Changes prior to the next official version change w
 * General:
   - Replace remote usage reporting with a local log (`~/.serena/logs/usage.jsonl`), and remove the dashboard features
     that contacted `oraios-software.de` and PyPI (news, sponsor banners, version check)
+  - The web dashboard requires a login. It only starts if the environment variables `SERENA_DASHBOARD_USERNAME` and
+    `SERENA_DASHBOARD_PASSWORD` are set
   - Add an `opencode` context that relies on OpenCode's native filesystem, text-search, editing, and shell tools
     while retaining Serena's semantic code-navigation tools (#1867)
   - Fix: project activation commands could hang on Windows when Serena uses the stdio transport (#2270)

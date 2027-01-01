@@ -97,6 +97,8 @@ docker run -it --rm \
   -p 9121:9121 \
   -p 24282:24282 \
   -e SERENA_DOCKER=1 \
+  -e SERENA_DASHBOARD_USERNAME \
+  -e SERENA_DASHBOARD_PASSWORD \
   serena
 ```
 
@@ -140,6 +142,7 @@ volumes:
 - `SERENA_DOCKER=1`: Set automatically to indicate Docker environment
 - `SERENA_PORT`: MCP server port (default: 9121)
 - `SERENA_DASHBOARD_PORT`: Web dashboard port (default: 24282)
+- `SERENA_DASHBOARD_USERNAME`, `SERENA_DASHBOARD_PASSWORD`: Web dashboard login (the dashboard does not start unless both are set)
 - `INTELEPHENSE_LICENSE_KEY`: License key for Intelephense PHP LSP premium features (optional)
 
 ## Troubleshooting
